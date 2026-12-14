@@ -21,6 +21,12 @@
   var EN = LANG === "en";
   var LI = { pt: 0, fr: 1, de: 2, it: 3 }[LANG];
   var I18N = {
+    "Loading the TIFF reader (first time only)…": ["Carregando o leitor de TIFF (só na primeira vez)…", "Chargement du lecteur TIFF (la première fois seulement)…", "TIFF-Leser wird geladen (nur beim ersten Mal)…", "Caricamento del lettore TIFF (solo la prima volta)…"],
+    "Reading the TIFF file…": ["Lendo o arquivo TIFF…", "Lecture du fichier TIFF…", "TIFF-Datei wird gelesen…", "Lettura del file TIFF…"],
+    "This TIFF could not be read. It may use an unusual compression or be damaged.": ["Não foi possível ler este TIFF. Ele pode usar uma compressão incomum ou estar danificado.", "Impossible de lire ce TIFF. Il utilise peut-être une compression inhabituelle ou il est endommagé.", "Dieses TIFF konnte nicht gelesen werden. Es nutzt eventuell eine ungewöhnliche Kompression oder ist beschädigt.", "Impossibile leggere questo TIFF. Potrebbe usare una compressione insolita o essere danneggiato."],
+    "Multi-page TIFF: the largest page was converted": ["TIFF com várias páginas: foi convertida a maior", "TIFF multipage : la plus grande page a été convertie", "Mehrseitiges TIFF: Die größte Seite wurde umgewandelt", "TIFF multipagina: è stata convertita la pagina più grande"],
+    "Creating the icon sizes…": ["Criando os tamanhos do ícone…", "Création des tailles de l’icône…", "Icon-Größen werden erstellt…", "Creazione delle dimensioni dell’icona…"],
+    "Sizes included: ": ["Tamanhos incluídos: ", "Tailles incluses : ", "Enthaltene Größen: ", "Dimensioni incluse: "],
     "image": ["imagem", "image", "Bild", "immagine"],
     "The engine could not be loaded": ["Não foi possível carregar o motor", "Impossible de charger le moteur", "Die Engine konnte nicht geladen werden", "Impossibile caricare il motore"],
     "✓ Copied: ": ["✓ Copiado: ", "✓ Copié : ", "✓ Kopiert: ", "✓ Copiato: "],
@@ -102,8 +108,8 @@
     return (n / 1048576).toFixed(n < 10485760 ? 2 : 1).replace(".", EN ? "." : ",") + " MB";
   }
   function baseName(name) { return (name || "image").replace(/\.[^.]+$/, "") || "image"; }
-  function extFor(type) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : "img"; }
-  function labelFor(type) { return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : t("imagen", "image"); }
+  function extFor(type) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/x-icon" ? "ico" : "img"; }
+  function labelFor(type) { return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : type === "image/x-icon" ? "ICO" : t("imagen", "image"); }
   function nextFrame() { return new Promise(function (ok) { setTimeout(ok, 16); }); }
 
   var loading = {};
@@ -169,6 +175,7 @@
       if (/avi[fs]/.test(brands)) return "avif";
     }
     if (s.slice(0, 4) === "8BPS") return "psd";
+    if (s.slice(0, 4) === "II*\x00" || s.slice(0, 4) === "MM\x00*") return "tiff";
     if (head[0] === 0x89 && s.slice(1, 4) === "PNG") return "png";
     if (head[0] === 0xFF && head[1] === 0xD8) return "jpg";
     if (s.slice(0, 4) === "RIFF" && s.slice(8, 12) === "WEBP") return "webp";
@@ -236,6 +243,32 @@
     return { img: c, w: c.width, h: c.height, close: function () {}, approx: true };
   }
 
+  // Usamos siempre el lector propio (mismo resultado en todos los navegadores, y elige la página
+  // más grande); si no entiende el archivo, probamos el del navegador (solo Safari abre TIFF).
+  async function decodeTiff(file, stage) {
+    try { return await decodeTiffUtif(file, stage); }
+    catch (e) { return await decodeNative(file); }
+  }
+
+  async function decodeTiffUtif(file, stage) {
+    stage(t("Preparando el lector TIFF (solo la primera vez)…", "Loading the TIFF reader (first time only)…"));
+    await loadScript(LIB + "pako-inflate.min.js");
+    await loadScript(LIB + "utif.js");
+    stage(t("Leyendo el archivo TIFF…", "Reading the TIFF file…"));
+    var buf = await file.arrayBuffer();
+    var ifds = window.UTIF.decode(buf);
+    // La primera página que sea una imagen de verdad (algunos TIFF guardan antes una miniatura).
+    var pages = ifds.filter(function (p) { return p.t256 && p.t257; });
+    if (!pages.length) throw new Error("tiff");
+    var pg = pages.reduce(function (a, b) { return b.t256[0] * b.t257[0] > a.t256[0] * a.t257[0] ? b : a; }, pages[0]);
+    window.UTIF.decodeImage(buf, pg, ifds);
+    var rgba = window.UTIF.toRGBA8(pg);
+    var c = document.createElement("canvas");
+    c.width = pg.width; c.height = pg.height;
+    c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), pg.width, pg.height), 0, 0);
+    return { img: c, w: c.width, h: c.height, close: function () { c.width = c.height = 0; }, pages: pages.length };
+  }
+
   async function decodeSvg(file) {
     var text = await file.text();
     var doc = new DOMParser().parseFromString(text, "image/svg+xml");
@@ -275,11 +308,12 @@
       if (kind === "heic") dec = await decodeHeic(file, stage);
       else if (kind === "psd") dec = await decodePsd(file, stage);
       else if (kind === "svg") dec = await decodeSvg(file);
+      else if (kind === "tiff") dec = await decodeTiff(file, stage);
       else dec = await decodeNative(file);
     } catch (e) {
       var msg = t("No se ha podido leer este archivo (", "This file could not be read (") + KIND_NAMES[kind] + ").";
       if (kind === "avif") msg = t("Tu navegador no puede abrir AVIF. Prueba con Chrome, Edge, Firefox o Safari 16 o posterior.", "Your browser cannot open AVIF. Try Chrome, Edge, Firefox or Safari 16+.");
-      else if (kind === "tiff") msg = t("Este navegador no abre archivos TIFF. Prueba con Safari.", "This browser cannot open TIFF files. Try Safari.");
+      else if (kind === "tiff") msg = t("No se ha podido leer este TIFF. Puede usar una compresión poco común o estar dañado.", "This TIFF could not be read. It may use an unusual compression or be damaged.");
       else if (kind === "psd") msg = t("No se ha podido leer este PSD. Guárdalo en Photoshop con «Maximizar compatibilidad» activado y vuelve a probar.", "This PSD could not be read. Save it in Photoshop with “Maximize Compatibility” enabled and try again.");
       else if (kind === "heic") msg = t("No se ha podido leer esta foto HEIC. Puede estar dañada o usar una variante poco común.", "This HEIC photo could not be read. It may be damaged or use an unusual variant.");
       else if (kind === "other") msg = t("Este archivo no parece una imagen compatible.", "This file does not look like a supported image.");
@@ -428,6 +462,39 @@
     return fitPixels(w, h);
   }
 
+  // ICO con varios tamaños dentro (16 a 256 px), cada uno guardado como PNG con transparencia.
+  var ICO_SIZES = [16, 24, 32, 48, 64, 128, 256];
+  async function makeIco(dec, stage) {
+    stage(t("Creando los tamaños del icono…", "Creating the icon sizes…"));
+    var big = Math.max(dec.w, dec.h);
+    var sizes = ICO_SIZES.filter(function (s) { return s <= Math.max(big, 16); });
+    var pngs = [];
+    for (var i = 0; i < sizes.length; i++) {
+      var s = sizes[i];
+      var k = s / big, w = Math.max(1, Math.round(dec.w * k)), h = Math.max(1, Math.round(dec.h * k));
+      var inner = drawToCanvas(dec, w, h, null);
+      var c = document.createElement("canvas");
+      c.width = c.height = s;
+      c.getContext("2d").drawImage(inner, Math.floor((s - w) / 2), Math.floor((s - h) / 2));
+      inner.width = inner.height = 0;
+      pngs.push(new Uint8Array(await (await canvasToBlob(c, "image/png")).arrayBuffer()));
+      c.width = c.height = 0;
+      await nextFrame();
+    }
+    var head = new DataView(new ArrayBuffer(6 + 16 * pngs.length));
+    head.setUint16(2, 1, true); head.setUint16(4, pngs.length, true);
+    var offset = head.byteLength;
+    pngs.forEach(function (p, n) {
+      var e = 6 + 16 * n, s = sizes[n];
+      head.setUint8(e, s >= 256 ? 0 : s); head.setUint8(e + 1, s >= 256 ? 0 : s);
+      head.setUint16(e + 4, 1, true); head.setUint16(e + 6, 32, true);
+      head.setUint32(e + 8, p.length, true); head.setUint32(e + 12, offset, true);
+      offset += p.length;
+    });
+    return { blob: new Blob([head.buffer].concat(pngs), { type: "image/x-icon" }), w: sizes[sizes.length - 1], h: sizes[sizes.length - 1],
+      note: t("Tamaños incluidos: ", "Sizes included: ") + sizes.join(", ") + " px" };
+  }
+
   async function processFile(card, file, opts, stage) {
     var mode = card.getAttribute("data-mode");
     var dec = await decodeAny(file, stage);
@@ -435,6 +502,11 @@
       stage(t("Convirtiendo…", "Converting…"));
       await nextFrame();
       var out = resolveOut(card, opts, dec.kind);
+      if (out === "image/x-icon") {
+        var ico = await makeIco(dec, stage);
+        ico.type = out;
+        return ico;
+      }
       var size = targetSize(dec, opts, mode);
       var bg = null;
       if (out === "image/jpeg") bg = (opts.bg && opts.bg !== "transparent") ? opts.bg : "#ffffff";
@@ -443,7 +515,8 @@
       var q = out === "image/png" ? undefined : (opts.q || 0.92);
       var blob = await canvasToBlob(c, out, q);
       c.width = c.height = 0;
-      var res = { blob: blob, w: size.w, h: size.h, type: out, note: size.note || (dec.approx ? t("PSD sin imagen compuesta: capas aplanadas de forma aproximada", "PSD without composite image: layers flattened approximately") : "") };
+      var res = { blob: blob, w: size.w, h: size.h, type: out, note: size.note || (dec.approx ? t("PSD sin imagen compuesta: capas aplanadas de forma aproximada", "PSD without composite image: layers flattened approximately") :
+        dec.pages > 1 ? t("TIFF de varias páginas: se ha convertido la más grande", "Multi-page TIFF: the largest page was converted") : "") };
       // Compresor: si no ganamos nada, devolvemos el original intacto.
       if (mode === "compress" && blob.size >= file.size && size.w === dec.w && size.h === dec.h &&
           ((out === "image/jpeg" && dec.kind === "jpg") || (out === "image/png" && dec.kind === "png") || (out === "image/webp" && dec.kind === "webp"))) {
