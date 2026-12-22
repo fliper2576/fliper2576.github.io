@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var V = "20261222";
+  var V = "20261222b";
   var LIB = "/lib/vendor/";
   var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -28,6 +28,7 @@
     "Creating the icon sizes…": ["Criando os tamanhos do ícone…", "Création des tailles de l’icône…", "Icon-Größen werden erstellt…", "Creazione delle dimensioni dell’icona…"],
     "Sizes included: ": ["Tamanhos incluídos: ", "Tailles incluses : ", "Enthaltene Größen: ", "Dimensioni incluse: "],
     "Original JPG data kept: no quality loss": ["Dados JPG originais mantidos: sem perda de qualidade", "Données JPG d’origine conservées : aucune perte de qualité", "Originale JPG-Daten beibehalten: kein Qualitätsverlust", "Dati JPG originali mantenuti: nessuna perdita di qualità"],
+    " pages": [" páginas", " pages", " Seiten", " pagine"],
     "Reading the subtitles…": ["Lendo as legendas…", "Lecture des sous-titres…", "Untertitel werden gelesen…", "Lettura dei sottotitoli…"],
     "No subtitles with valid times were found in this file.": ["Não foram encontradas legendas com tempos válidos neste arquivo.", "Aucun sous-titre avec des temps valides n’a été trouvé dans ce fichier.", "In dieser Datei wurden keine Untertitel mit gültigen Zeiten gefunden.", "In questo file non sono stati trovati sottotitoli con tempi validi."],
     " subtitle": [" legenda", " sous-titre", " Untertitel", " sottotitolo"],
@@ -41,6 +42,16 @@
     "Font collections are not supported.": ["Coleções de fontes não são compatíveis.", "Les collections de polices ne sont pas prises en charge.", "Schriftsammlungen werden nicht unterstützt.", "Le raccolte di font non sono supportate."],
     " glyphs": [" glifos", " glyphes", " Glyphen", " glifi"],
     "PostScript outlines: saved as OTF": ["Contornos PostScript: salva como OTF", "Contours PostScript : enregistrée en OTF", "PostScript-Konturen: als OTF gespeichert", "Contorni PostScript: salvato come OTF"],
+    "Loading the file reader (first time only)…": ["Carregando o leitor do arquivo (só na primeira vez)…", "Chargement du lecteur de fichier (la première fois seulement)…", "Dateileser wird geladen (nur beim ersten Mal)…", "Caricamento del lettore di file (solo la prima volta)…"],
+    "Largest size extracted. The icon contains: ": ["Extraído o maior tamanho. O ícone contém: ", "Plus grande taille extraite. L’icône contient : ", "Größte Größe extrahiert. Das Icon enthält: ", "Estratta la dimensione più grande. L’icona contiene: "],
+    "This DDS uses BC6H or BC7 compression, which is not supported yet.": ["Este DDS usa compressão BC6H ou BC7, que ainda não é compatível.", "Ce DDS utilise la compression BC6H ou BC7, pas encore prise en charge.", "Diese DDS nutzt BC6H- oder BC7-Kompression, die noch nicht unterstützt wird.", "Questo DDS usa la compressione BC6H o BC7, non ancora supportata."],
+    "This subtitle file has no text.": ["Este arquivo de legendas não tem texto.", "Ce fichier de sous-titres ne contient pas de texte.", "Diese Untertiteldatei enthält keinen Text.", "Questo file di sottotitoli non contiene testo."],
+    "Loading the audio and video engine (about 35 MB, first time only)…": ["Carregando o motor de áudio e vídeo (cerca de 35 MB, só na primeira vez)…", "Chargement du moteur audio et vidéo (environ 35 Mo, la première fois seulement)…", "Audio- und Video-Engine wird geladen (etwa 35 MB, nur beim ersten Mal)…", "Caricamento del motore audio e video (circa 35 MB, solo la prima volta)…"],
+    "Large file: this can take several minutes and may run out of memory…": ["Arquivo grande: pode levar vários minutos e ficar sem memória…", "Fichier volumineux : cela peut prendre plusieurs minutes et saturer la mémoire…", "Große Datei: Das kann mehrere Minuten dauern und den Speicher erschöpfen…", "File grande: può richiedere diversi minuti ed esaurire la memoria…"],
+    "This file has no audio that can be read. It may be damaged or copy-protected.": ["Este arquivo não tem áudio legível. Pode estar danificado ou protegido contra cópia.", "Ce fichier ne contient pas d’audio lisible. Il est peut-être endommagé ou protégé contre la copie.", "Diese Datei enthält kein lesbares Audio. Sie ist eventuell beschädigt oder kopiergeschützt.", "Questo file non ha audio leggibile. Potrebbe essere danneggiato o protetto da copia."],
+    "This video could not be read. It may be damaged or copy-protected.": ["Não foi possível ler este vídeo. Pode estar danificado ou protegido contra cópia.", "Impossible de lire cette vidéo. Elle est peut-être endommagée ou protégée contre la copie.", "Dieses Video konnte nicht gelesen werden. Es ist eventuell beschädigt oder kopiergeschützt.", "Impossibile leggere questo video. Potrebbe essere danneggiato o protetto da copia."],
+    "The conversion ran out of memory. Try a smaller file.": ["A conversão ficou sem memória. Tente com um arquivo menor.", "La conversion a manqué de mémoire. Essayez avec un fichier plus petit.", "Der Umwandlung ging der Speicher aus. Versuche eine kleinere Datei.", "La conversione ha esaurito la memoria. Prova con un file più piccolo."],
+    "Original video copied without re-encoding": ["Vídeo original copiado sem recodificar", "Vidéo d’origine copiée sans réencodage", "Originalvideo ohne Neukodierung übernommen", "Video originale copiato senza ricodifica"],
     "image": ["imagem", "image", "Bild", "immagine"],
     "The engine could not be loaded": ["Não foi possível carregar o motor", "Impossible de charger le moteur", "Die Engine konnte nicht geladen werden", "Impossibile caricare il motore"],
     "✓ Copied: ": ["✓ Copiado: ", "✓ Copié : ", "✓ Kopiert: ", "✓ Copiato: "],
@@ -123,7 +134,8 @@
   }
   function baseName(name) { return (name || "image").replace(/\.[^.]+$/, "") || "image"; }
   // Salidas que no son imágenes: extensión y etiqueta.
-  var FILE_OUT = { "application/x-subrip": ["srt", "SRT"], "text/vtt": ["vtt", "VTT"], "font/ttf": ["ttf", "TTF"], "font/otf": ["otf", "OTF"] };
+  var FILE_OUT = { "application/x-subrip": ["srt", "SRT"], "text/vtt": ["vtt", "VTT"], "font/ttf": ["ttf", "TTF"], "font/otf": ["otf", "OTF"],
+    "text/plain": ["txt", "TXT"], "audio/mpeg": ["mp3", "MP3"], "video/mp4": ["mp4", "MP4"] };
   function extFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][0]; return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/x-icon" ? "ico" : "img"; }
   function labelFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][1]; return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : type === "image/x-icon" ? "ICO" : t("imagen", "image"); }
   function nextFrame() { return new Promise(function (ok) { setTimeout(ok, 16); }); }
@@ -192,6 +204,12 @@
     }
     if (s.slice(0, 4) === "8BPS") return "psd";
     if (s.slice(0, 4) === "II*\x00" || s.slice(0, 4) === "MM\x00*") return "tiff";
+    if (s.slice(0, 4) === "DDS ") return "dds";
+    if (s.slice(0, 4) === "icns") return "icns";
+    if (s.slice(0, 4) === "\x00\x00\x01\x00" && head[4]) return "ico";
+    if ((head[0] === 0xFF && head[1] === 0x0A) || s.slice(4, 8) === "JXL ") return "jxl";
+    if (/\.pcx$/i.test(file.name) && head[0] === 10) return "pcx";
+    if (/\.(tga|icb|vda|vst)$/i.test(file.name)) return "tga"; // TGA no lleva firma al principio
     if (head[0] === 0x89 && s.slice(1, 4) === "PNG") return "png";
     if (head[0] === 0xFF && head[1] === 0xD8) return "jpg";
     if (s.slice(0, 4) === "RIFF" && s.slice(8, 12) === "WEBP") return "webp";
@@ -261,12 +279,13 @@
 
   // Usamos siempre el lector propio (mismo resultado en todos los navegadores, y elige la página
   // más grande); si no entiende el archivo, probamos el del navegador (solo Safari abre TIFF).
-  async function decodeTiff(file, stage) {
-    try { return await decodeTiffUtif(file, stage); }
-    catch (e) { return await decodeNative(file); }
+  // Con «page» (PDF) devuelve esa página del documento, sin contar miniaturas.
+  async function decodeTiff(file, stage, page) {
+    try { return await decodeTiffUtif(file, stage, page); }
+    catch (e) { if (page) throw e; return await decodeNative(file); }
   }
 
-  async function decodeTiffUtif(file, stage) {
+  async function decodeTiffUtif(file, stage, page) {
     stage(t("Preparando el lector TIFF (solo la primera vez)…", "Loading the TIFF reader (first time only)…"));
     await loadScript(LIB + "pako-inflate.min.js");
     await loadScript(LIB + "utif.js");
@@ -277,6 +296,11 @@
     var pages = ifds.filter(function (p) { return p.t256 && p.t257; });
     if (!pages.length) throw new Error("tiff");
     var pg = pages.reduce(function (a, b) { return b.t256[0] * b.t257[0] > a.t256[0] * a.t257[0] ? b : a; }, pages[0]);
+    if (page !== undefined) {
+      var full = pages.filter(function (p) { return !(p.t254 && p.t254[0] & 1); });
+      if (full.length) pages = full;
+      pg = pages[page];
+    }
     window.UTIF.decodeImage(buf, pg, ifds);
     var rgba = window.UTIF.toRGBA8(pg);
     var c = document.createElement("canvas");
@@ -315,16 +339,51 @@
     });
   }
 
-  var KIND_NAMES = { heic: "HEIC", psd: "PSD", svg: "SVG", avif: "AVIF", webp: "WebP", png: "PNG", jpg: "JPG", gif: "GIF", bmp: "BMP", tiff: "TIFF", other: t("desconocido", "unknown") };
+  // ICO, ICNS, TGA, DDS y PCX: lectores propios en assets/formats.js.
+  async function decodeOwn(file, kind, stage) {
+    stage(t("Preparando el lector del archivo (solo la primera vez)…", "Loading the file reader (first time only)…"));
+    await loadScript("/assets/formats.js");
+    var r = window.PFFormats[kind](new Uint8Array(await file.arrayBuffer())), dec;
+    if (r.png) dec = await decodeNative(new Blob([r.png], { type: "image/png" }));
+    else dec = fromPixels(new ImageData(r.rgba, r.w, r.h));
+    if (r.sizes && r.sizes.length > 1) dec.note = t("Se ha extraído el tamaño más grande. El icono contiene: ", "Largest size extracted. The icon contains: ") + r.sizes.join(", ") + " px";
+    return dec;
+  }
+  function fromPixels(data) {
+    var c = document.createElement("canvas");
+    c.width = data.width; c.height = data.height;
+    c.getContext("2d").putImageData(data, 0, 0);
+    return { img: c, w: c.width, h: c.height, close: function () { c.width = c.height = 0; } };
+  }
 
-  async function decodeAny(file, stage) {
+  var jxlReady = null;
+  async function decodeJxl(file, stage) {
+    try { return await decodeNative(file); } catch (e) { /* solo Safari lo abre: usamos el motor */ }
+    stage(t("Preparando el lector del archivo (solo la primera vez)…", "Loading the file reader (first time only)…"));
+    if (!jxlReady) {
+      jxlReady = import(LIB + "jxl_dec.js?v=" + V).then(function (m) {
+        return m.default({ noInitialRun: true, locateFile: function (f) { return LIB + f + "?v=" + V; } });
+      });
+      jxlReady.catch(function () { jxlReady = null; });
+    }
+    var data = (await jxlReady).decode(await file.arrayBuffer());
+    if (!data) throw new Error("jxl");
+    return fromPixels(data);
+  }
+
+  var KIND_NAMES = { ico: "ICO", icns: "ICNS", tga: "TGA", dds: "DDS", pcx: "PCX", jxl: "JPEG XL",
+    heic: "HEIC", psd: "PSD", svg: "SVG", avif: "AVIF", webp: "WebP", png: "PNG", jpg: "JPG", gif: "GIF", bmp: "BMP", tiff: "TIFF", other: t("desconocido", "unknown") };
+
+  async function decodeAny(file, stage, page) {
     var kind = await sniff(file);
     var dec;
     try {
       if (kind === "heic") dec = await decodeHeic(file, stage);
       else if (kind === "psd") dec = await decodePsd(file, stage);
       else if (kind === "svg") dec = await decodeSvg(file);
-      else if (kind === "tiff") dec = await decodeTiff(file, stage);
+      else if (kind === "tiff") dec = await decodeTiff(file, stage, page);
+      else if (kind === "jxl") dec = await decodeJxl(file, stage);
+      else if (/^(ico|icns|tga|dds|pcx)$/.test(kind)) dec = await decodeOwn(file, kind, stage);
       else dec = await decodeNative(file);
     } catch (e) {
       var msg = t("No se ha podido leer este archivo (", "This file could not be read (") + KIND_NAMES[kind] + ").";
@@ -332,6 +391,7 @@
       else if (kind === "tiff") msg = t("No se ha podido leer este TIFF. Puede usar una compresión poco común o estar dañado.", "This TIFF could not be read. It may use an unusual compression or be damaged.");
       else if (kind === "psd") msg = t("No se ha podido leer este PSD. Guárdalo en Photoshop con «Maximizar compatibilidad» activado y vuelve a probar.", "This PSD could not be read. Save it in Photoshop with “Maximize Compatibility” enabled and try again.");
       else if (kind === "heic") msg = t("No se ha podido leer esta foto HEIC. Puede estar dañada o usar una variante poco común.", "This HEIC photo could not be read. It may be damaged or use an unusual variant.");
+      else if (e && e.bc7) msg = t("Este DDS usa compresión BC6H o BC7, que todavía no es compatible.", "This DDS uses BC6H or BC7 compression, which is not supported yet.");
       else if (kind === "other") msg = t("Este archivo no parece una imagen compatible.", "This file does not look like a supported image.");
       var err = new Error(msg); err.human = true; throw err;
     }
@@ -397,6 +457,7 @@
     if (bg === "custom") bg = get("bgcolor") || "#ffffff";
     if (bg) o.bg = bg;
     var sc = get("scale"); if (sc) o.scale = Number(sc);
+    var br = get("bitrate"); if (br) o.bitrate = Number(br);
     var md = get("maxdim"); if (md) o.maxdim = Number(md);
     var unit = get("unit"); if (unit) o.unit = unit;
     o.width = Number(get("width")) || 0;
@@ -558,7 +619,19 @@
     stage(t("Leyendo los subtítulos…", "Reading the subtitles…"));
     var doc = parseCues(await readText(file)), cues = doc.cues, lost = doc.extras, body;
     if (!cues.length) throw human(t("No se han encontrado subtítulos con tiempos válidos en este archivo.", "No subtitles with valid times were found in this file."));
-    if (out === "text/vtt") {
+    if (out === "text/plain") {
+      var said = [];
+      cues.forEach(function (c) {
+        c.text.replace(/\{\\[^}]*\}/g, "").replace(/<v(?:\.[^\s>]*)?\s+([^>]+)>/g, "$1: ").replace(/<\/?[a-z\d][^>]*>/gi, "")
+          .replace(/&(lrm|rlm);/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+          .split("\n").forEach(function (l) { // los subtítulos automáticos repiten la línea anterior
+            l = l.replace(/\s+/g, " ").trim();
+            if (l && l !== said[said.length - 1]) said.push(l);
+          });
+      });
+      if (!said.length) throw human(t("Este archivo de subtítulos no tiene texto.", "This subtitle file has no text."));
+      body = said.join("\r\n") + "\r\n"; lost = false;
+    } else if (out === "text/vtt") {
       cues = cues.slice().sort(function (x, y) { return x.a - y.a; }); // WebVTT exige orden de inicio
       body = "WEBVTT\n\n" + cues.map(function (c) {
         var top = /\{\\an[789]\}/.test(c.text);
@@ -644,10 +717,62 @@
       note: otf ? t("Contornos PostScript: se guarda como OTF", "PostScript outlines: saved as OTF") : "" };
   }
 
+  /* ---------- audio y vídeo (ffmpeg.wasm de un solo hilo) ---------------- */
+  var ff = null, ffLog = [], ffStage = null;
+  async function getFfmpeg(stage) {
+    if (ff) return ff;
+    stage(t("Preparando el motor de audio y vídeo (unos 35 MB, solo la primera vez)…", "Loading the audio and video engine (about 35 MB, first time only)…"));
+    await loadScript(LIB + "ffmpeg/ffmpeg.js");
+    var f = new window.FFmpegWASM.FFmpeg();
+    f.on("log", function (e) { ffLog.push(e.message); });
+    f.on("progress", function (e) { if (ffStage && e.progress > 0 && e.progress <= 1) ffStage(t("Convirtiendo…", "Converting…") + " " + Math.round(e.progress * 100) + " %"); });
+    var base = location.origin + LIB + "ffmpeg/ffmpeg-core";
+    try { await f.load({ coreURL: base + ".js?v=" + V, wasmURL: base + ".wasm?v=" + V }); }
+    catch (e) { f.terminate(); throw human(t("No se pudo cargar el motor", "The engine could not be loaded")); }
+    return (ff = f);
+  }
+  async function convertMedia(file, out, opts, stage) {
+    var f = await getFfmpeg(stage), video = out === "video/mp4", dst = video ? "out.mp4" : "out.mp3";
+    var src = "in." + ((/\.([a-z0-9]{1,5})$/i.exec(file.name) || [0, "bin"])[1]).toLowerCase();
+    var unread = video ? t("No se ha podido leer este vídeo. Puede estar dañado o protegido contra copia.", "This video could not be read. It may be damaged or copy-protected.") :
+      t("Este archivo no tiene audio que se pueda leer. Puede estar dañado o protegido contra copia.", "This file has no audio that can be read. It may be damaged or copy-protected.");
+    stage(file.size > 200 * 1048576 ? t("Archivo grande: puede tardar varios minutos y quedarse sin memoria…", "Large file: this can take several minutes and may run out of memory…") : t("Convirtiendo…", "Converting…"));
+    try {
+      await f.writeFile(src, new Uint8Array(await file.arrayBuffer()));
+      ffLog = [];
+      await f.exec(["-hide_banner", "-i", src]); // solo lee la ficha del archivo
+      var info = ffLog.join("\n"), dur = /Duration: (\d+):(\d+):(\d+)/.exec(info), copied = false, args = ["-i", src];
+      if (!(video ? /Stream #.*Video:/ : /Stream #.*Audio:/).test(info)) throw human(unread);
+      if (video) {
+        copied = /Video: h264\b[^\n]*yuvj?420p\b/.test(info);
+        args.push("-map", "0:v:0", "-map", "0:a:0?");
+        args = args.concat(copied ? ["-c:v", "copy"] : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]);
+        args = args.concat(/Audio: aac\b/.test(info) ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "160k", "-ar", "44100"], ["-movflags", "+faststart"]);
+      } else args.push("-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", (opts.bitrate || 128) + "k", "-ar", /\b48000 Hz/.test(info) ? "48000" : "44100");
+      ffStage = stage;
+      var code = await f.exec(args.concat(["-y", dst]));
+      ffStage = null;
+      if (code !== 0) throw human(unread);
+      var data = await f.readFile(dst);
+      if (data.length < 200) throw human(unread);
+      return { blob: new Blob([data], { type: out }), type: out,
+        info: dur ? (+dur[1] ? +dur[1] + ":" : "") + (+dur[1] ? dur[2] : +dur[2]) + ":" + dur[3] + (+dur[1] ? " h" : " min") : labelFor(out),
+        note: copied ? t("Vídeo original copiado sin recomprimir", "Original video copied without re-encoding") : "" };
+    } catch (e) {
+      if (e && e.human) throw e;
+      if (ff) { ff.terminate(); ff = null; } // sin memoria: el motor queda inservible y se vuelve a cargar
+      throw human(t("La conversión se ha quedado sin memoria. Prueba con un archivo más pequeño.", "The conversion ran out of memory. Try a smaller file."));
+    } finally {
+      ffStage = null;
+      if (ff) for (var i = 0; i < 2; i++) try { await ff.deleteFile(i ? dst : src); } catch (e) { /* no existía */ }
+    }
+  }
+
   async function processFile(card, file, opts, stage) {
     var mode = card.getAttribute("data-mode");
     var fixed = card.getAttribute("data-out");
     if (fixed === "font/ttf") return convertFont(file, stage);
+    if (fixed === "audio/mpeg" || fixed === "video/mp4") return convertMedia(file, fixed, opts, stage);
     if (FILE_OUT[fixed]) return convertSubs(file, fixed, stage);
     var dec = await decodeAny(file, stage);
     try {
@@ -672,7 +797,7 @@
       var blob = await canvasToBlob(c, out, q);
       c.width = c.height = 0;
       var res = { blob: blob, w: size.w, h: size.h, type: out, note: size.note || (dec.approx ? t("PSD sin imagen compuesta: capas aplanadas de forma aproximada", "PSD without composite image: layers flattened approximately") :
-        dec.pages > 1 ? t("TIFF de varias páginas: se ha convertido la más grande", "Multi-page TIFF: the largest page was converted") : "") };
+        dec.note ? dec.note : dec.pages > 1 ? t("TIFF de varias páginas: se ha convertido la más grande", "Multi-page TIFF: the largest page was converted") : "") };
       // Compresor: si no ganamos nada, devolvemos el original intacto.
       if (mode === "compress" && blob.size >= file.size && size.w === dec.w && size.h === dec.h &&
           ((out === "image/jpeg" && dec.kind === "jpg") || (out === "image/png" && dec.kind === "png") || (out === "image/webp" && dec.kind === "webp"))) {
@@ -905,9 +1030,10 @@
     var busy = false;
     wireOptionsUI(form);
 
+    function count(list) { return list.reduce(function (n, i) { return n + (i.bad ? 0 : i.pages || 1); }, 0); }
     function renumber() {
       $$(".file-row", list).forEach(function (li, i) { $(".pdf-num", li).textContent = i + 1; });
-      makeBtn.textContent = t("Crear PDF (", "Create PDF (") + items.length + (items.length === 1 ? t(" página)", " page)") : t(" páginas)", " pages)"));
+      makeBtn.textContent = t("Crear PDF (", "Create PDF (") + count(items) + (count(items) === 1 ? t(" página)", " page)") : t(" páginas)", " pages)"));
       makeBtn.disabled = !items.length;
     }
     function move(item, dir) {
@@ -949,11 +1075,13 @@
         items.push(item);
         list.appendChild(li);
         // miniatura
-        decodeAny(f, function () {}).then(function (dec) {
+        decodeAny(f, function () {}, 0).then(function (dec) {
+          item.pages = dec.kind === "tiff" && dec.pages || 1;
+          renumber();
           var s = fitPixels(Math.min(160, dec.w), Math.min(160, dec.w) * dec.h / dec.w);
           var c = drawToCanvas(dec, s.w, s.h, "#ffffff");
           dec.close();
-          $(".file-meta", li).textContent = fmtBytes(f.size) + " · " + dec.w + "×" + dec.h + " px";
+          $(".file-meta", li).textContent = fmtBytes(f.size) + " · " + dec.w + "×" + dec.h + " px" + (item.pages > 1 ? " · " + item.pages + t(" páginas", " pages") : "");
           return canvasToBlob(c, "image/jpeg", 0.7);
         }).then(function (b) {
           item.thumb = URL.createObjectURL(b);
@@ -979,11 +1107,13 @@
         var doc = null;
         var good = items.filter(function (i) { return !i.bad; });
         var sizes = { a4: [210, 297], letter: [215.9, 279.4] };
-        for (var n = 0; n < good.length; n++) {
-          status.textContent = t("Añadiendo página ", "Adding page ") + (n + 1) + t(" de ", " of ") + good.length + "…";
-          bar.style.width = Math.round(n / good.length * 100) + "%";
+        var todo = [];
+        good.forEach(function (i) { for (var k = 0; k < (i.pages || 1); k++) todo.push({ file: i.file, page: k }); });
+        for (var n = 0; n < todo.length; n++) {
+          status.textContent = t("Añadiendo página ", "Adding page ") + (n + 1) + t(" de ", " of ") + todo.length + "…";
+          bar.style.width = Math.round(n / todo.length * 100) + "%";
           await nextFrame();
-          var dec = await decodeAny(good[n].file, function () {});
+          var dec = await decodeAny(todo[n].file, function () {}, todo[n].page);
           var land = dec.w > dec.h;
           var pw, ph, m = opts.margin || 0;
           if (opts.page === "fit") { pw = dec.w * 25.4 / 96 + 2 * m; ph = dec.h * 25.4 / 96 + 2 * m; }
@@ -1016,7 +1146,7 @@
         var a = document.createElement("a");
         a.className = "btn btn-ghost btn-sm"; a.href = URL.createObjectURL(blob); a.download = name;
         a.textContent = t("Volver a descargar ", "Download again ") + name + " (" + fmtBytes(blob.size) + ")";
-        status.appendChild(document.createTextNode(t("✓ PDF creado con ", "✓ PDF created with ") + good.length + (good.length === 1 ? t(" página. ", " page. ") : t(" páginas. ", " pages. "))));
+        status.appendChild(document.createTextNode(t("✓ PDF creado con ", "✓ PDF created with ") + todo.length + (todo.length === 1 ? t(" página. ", " page. ") : t(" páginas. ", " pages. "))));
         status.appendChild(a);
         revealAfter(card);
       } catch (e) {
