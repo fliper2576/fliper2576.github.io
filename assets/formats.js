@@ -213,5 +213,89 @@
     return { w: w, h: h, rgba: out };
   }
 
-  window.PFFormats = { ico: ico, icns: icns, tga: tga, dds: dds, pcx: pcx };
+  /* ---------- crear DDS: DXT1 (opaco), DXT5 (con transparencia) o sin comprimir, con mipmaps ---------- */
+  function half(l) { // nivel siguiente: media de cada bloque de 2×2, ponderada por la opacidad
+    var w = Math.max(1, l.w >> 1), h = Math.max(1, l.h >> 1), out = new Uint8ClampedArray(w * h * 4);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var s = [0, 0, 0, 0], plain = [0, 0, 0], o = (y * w + x) * 4, c;
+      for (var k = 0; k < 4; k++) {
+        var p = (Math.min(l.h - 1, y * 2 + (k >> 1)) * l.w + Math.min(l.w - 1, x * 2 + (k & 1))) * 4, a = l.rgba[p + 3];
+        for (c = 0; c < 3; c++) { s[c] += l.rgba[p + c] * a; plain[c] += l.rgba[p + c]; }
+        s[3] += a;
+      }
+      for (c = 0; c < 3; c++) out[o + c] = s[3] ? s[c] / s[3] : plain[c] / 4;
+      out[o + 3] = s[3] / 4;
+    }
+    return { w: w, h: h, rgba: out };
+  }
+  function pack565(c) { return Math.round(c[0] * 31 / 255) << 11 | Math.round(c[1] * 63 / 255) << 5 | Math.round(c[2] * 31 / 255); }
+  function colorBlock(b, v, p) { // extremos sobre el eje principal del bloque
+    var i, c, m = [0, 0, 0], ax = [0, 0, 0], cov = [0, 0, 0, 0, 0, 0], n = 0;
+    for (i = 0; i < 16; i++) if (b[i * 4 + 3] > 0) { n++; for (c = 0; c < 3; c++) m[c] += b[i * 4 + c]; }
+    if (!n) { v.setUint32(p, 0, true); v.setUint32(p + 4, 0, true); return; }
+    for (c = 0; c < 3; c++) m[c] /= n;
+    for (i = 0; i < 16; i++) if (b[i * 4 + 3] > 0) {
+      var r = b[i * 4] - m[0], g = b[i * 4 + 1] - m[1], z = b[i * 4 + 2] - m[2];
+      cov[0] += r * r; cov[1] += r * g; cov[2] += r * z; cov[3] += g * g; cov[4] += g * z; cov[5] += z * z;
+    }
+    ax = [1, 1, 1];
+    for (i = 0; i < 6; i++) {
+      var t = [cov[0] * ax[0] + cov[1] * ax[1] + cov[2] * ax[2], cov[1] * ax[0] + cov[3] * ax[1] + cov[4] * ax[2], cov[2] * ax[0] + cov[4] * ax[1] + cov[5] * ax[2]];
+      var len = Math.max(Math.abs(t[0]), Math.abs(t[1]), Math.abs(t[2]));
+      if (!len) break;
+      ax = [t[0] / len, t[1] / len, t[2] / len];
+    }
+    var L2 = ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2], lo = 1e9, hi = -1e9;
+    for (i = 0; i < 16; i++) if (b[i * 4 + 3] > 0) {
+      var d = ((b[i * 4] - m[0]) * ax[0] + (b[i * 4 + 1] - m[1]) * ax[1] + (b[i * 4 + 2] - m[2]) * ax[2]) / L2;
+      lo = Math.min(lo, d); hi = Math.max(hi, d);
+    }
+    var clamp = function (x) { return Math.max(0, Math.min(255, x)); };
+    var c0 = pack565(m.map(function (x, k) { return clamp(x + ax[k] * hi); })), c1 = pack565(m.map(function (x, k) { return clamp(x + ax[k] * lo); }));
+    if (c0 < c1) { var sw = c0; c0 = c1; c1 = sw; }
+    var un = function (q) { return [(q >> 11) * 255 / 31, (q >> 5 & 63) * 255 / 63, (q & 31) * 255 / 31]; }, e0 = un(c0), e1 = un(c1), idx = 0;
+    var pal = [e0, e1, e0.map(function (x, k) { return (2 * x + e1[k]) / 3; }), e0.map(function (x, k) { return (x + 2 * e1[k]) / 3; })];
+    if (c0 !== c1) for (i = 15; i >= 0; i--) {
+      var best = 0, bd = 1e9;
+      for (var j = 0; j < 4; j++) { var dr = b[i * 4] - pal[j][0], dg = b[i * 4 + 1] - pal[j][1], db = b[i * 4 + 2] - pal[j][2], q = dr * dr + dg * dg + db * db; if (q < bd) { bd = q; best = j; } }
+      idx = idx * 4 + best;
+    }
+    v.setUint16(p, c0, true); v.setUint16(p + 2, c1, true); v.setUint32(p + 4, idx, true);
+  }
+  function alphaBlock(b, u, p) {
+    var hi = 0, lo = 255, i;
+    for (i = 0; i < 16; i++) { hi = Math.max(hi, b[i * 4 + 3]); lo = Math.min(lo, b[i * 4 + 3]); }
+    u[p] = hi; u[p + 1] = lo;
+    if (hi === lo) return;
+    for (i = 0; i < 16; i++) {
+      var k = Math.round((hi - b[i * 4 + 3]) * 7 / (hi - lo)), code = k === 0 ? 0 : k === 7 ? 1 : k + 1, bit = i * 3, at = p + 2 + (bit >> 3), w16 = code << (bit & 7);
+      u[at] |= w16 & 255; if (w16 > 255) u[at + 1] |= w16 >> 8;
+    }
+  }
+  function makeDds(img, mode) {
+    var alpha = false, i;
+    for (i = 3; i < img.rgba.length; i += 4) if (img.rgba[i] < 255) { alpha = true; break; }
+    var raw = mode === "raw", bs = alpha ? 16 : 8, levels = [img], total = 128;
+    while (levels[levels.length - 1].w > 1 || levels[levels.length - 1].h > 1) levels.push(half(levels[levels.length - 1]));
+    var sizeOf = function (l) { return raw ? l.w * l.h * 4 : Math.ceil(l.w / 4) * Math.ceil(l.h / 4) * bs; };
+    levels.forEach(function (l) { total += sizeOf(l); });
+    var u = new Uint8Array(total), v = view(u), p = 128;
+    var set = function (o, x) { v.setUint32(o, x, true); };
+    set(0, 0x20534444); set(4, 124); set(8, raw ? 0x2100F : 0xA1007); set(12, img.h); set(16, img.w); set(20, raw ? img.w * 4 : sizeOf(img)); set(28, levels.length);
+    set(76, 32); set(108, 0x401008);
+    if (raw) { set(80, 0x41); set(88, 32); set(92, 0xFF0000); set(96, 0xFF00); set(100, 0xFF); set(104, 0xFF000000); }
+    else { set(80, 4); set(84, alpha ? 0x35545844 : 0x31545844); }
+    var b = new Uint8Array(64);
+    levels.forEach(function (l) {
+      if (raw) { for (i = 0; i < l.rgba.length; i += 4, p += 4) { u[p] = l.rgba[i + 2]; u[p + 1] = l.rgba[i + 1]; u[p + 2] = l.rgba[i]; u[p + 3] = l.rgba[i + 3]; } return; }
+      for (var y = 0; y < l.h; y += 4) for (var x = 0; x < l.w; x += 4) {
+        for (var k = 0; k < 16; k++) { var q = (Math.min(l.h - 1, y + (k >> 2)) * l.w + Math.min(l.w - 1, x + (k & 3))) * 4; for (var c = 0; c < 4; c++) b[k * 4 + c] = l.rgba[q + c]; }
+        if (alpha) { alphaBlock(b, u, p); p += 8; }
+        colorBlock(b, v, p); p += 8;
+      }
+    });
+    return { bytes: u, kind: raw ? "BGRA" : alpha ? "DXT5" : "DXT1", levels: levels.length };
+  }
+
+  window.PFFormats = { ico: ico, icns: icns, tga: tga, dds: dds, pcx: pcx, makeDds: makeDds };
 })();

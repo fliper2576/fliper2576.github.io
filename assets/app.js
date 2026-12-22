@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var V = "20261222b";
+  var V = "20261222c";
   var LIB = "/lib/vendor/";
   var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -28,6 +28,11 @@
     "Creating the icon sizes…": ["Criando os tamanhos do ícone…", "Création des tailles de l’icône…", "Icon-Größen werden erstellt…", "Creazione delle dimensioni dell’icona…"],
     "Sizes included: ": ["Tamanhos incluídos: ", "Tailles incluses : ", "Enthaltene Größen: ", "Dimensioni incluse: "],
     "Original JPG data kept: no quality loss": ["Dados JPG originais mantidos: sem perda de qualidade", "Données JPG d’origine conservées : aucune perte de qualité", "Originale JPG-Daten beibehalten: kein Qualitätsverlust", "Dati JPG originali mantenuti: nessuna perdita di qualità"],
+    "This file is not a valid TTF or OTF font.": ["Este arquivo não é uma fonte TTF ou OTF válida.", "Ce fichier n’est pas une police TTF ou OTF valide.", "Diese Datei ist keine gültige TTF- oder OTF-Schrift.", "Questo file non è un font TTF o OTF valido."],
+    "This file is already a web font: there is nothing to convert.": ["Este arquivo já é uma fonte web: não há nada para converter.", "Ce fichier est déjà une police web : il n’y a rien à convertir.", "Diese Datei ist bereits eine Webschrift: Es gibt nichts umzuwandeln.", "Questo file è già un font web: non c’è nulla da convertire."],
+    "Compressing the font…": ["Comprimindo a fonte…", "Compression de la police…", "Schrift wird komprimiert…", "Compressione del font…"],
+    " mipmap levels": [" níveis de mipmap", " niveaux de mipmap", " Mipmap-Stufen", " livelli di mipmap"],
+    "width or height is not a multiple of 4: some games will reject it": ["largura ou altura não é múltiplo de 4: alguns jogos vão recusar", "largeur ou hauteur non multiple de 4 : certains jeux la refuseront", "Breite oder Höhe ist kein Vielfaches von 4: Manche Spiele lehnen das ab", "larghezza o altezza non multipla di 4: alcuni giochi la rifiuteranno"],
     " pages": [" páginas", " pages", " Seiten", " pagine"],
     "Reading the subtitles…": ["Lendo as legendas…", "Lecture des sous-titres…", "Untertitel werden gelesen…", "Lettura dei sottotitoli…"],
     "No subtitles with valid times were found in this file.": ["Não foram encontradas legendas com tempos válidos neste arquivo.", "Aucun sous-titre avec des temps valides n’a été trouvé dans ce fichier.", "In dieser Datei wurden keine Untertitel mit gültigen Zeiten gefunden.", "In questo file non sono stati trovati sottotitoli con tempi validi."],
@@ -135,7 +140,7 @@
   function baseName(name) { return (name || "image").replace(/\.[^.]+$/, "") || "image"; }
   // Salidas que no son imágenes: extensión y etiqueta.
   var FILE_OUT = { "application/x-subrip": ["srt", "SRT"], "text/vtt": ["vtt", "VTT"], "font/ttf": ["ttf", "TTF"], "font/otf": ["otf", "OTF"],
-    "text/plain": ["txt", "TXT"], "audio/mpeg": ["mp3", "MP3"], "video/mp4": ["mp4", "MP4"] };
+    "text/plain": ["txt", "TXT"], "audio/mpeg": ["mp3", "MP3"], "video/mp4": ["mp4", "MP4"], "audio/wav": ["wav", "WAV"], "font/woff2": ["woff2", "WOFF2"], "application/x-dds": ["dds", "DDS"] };
   function extFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][0]; return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/x-icon" ? "ico" : "img"; }
   function labelFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][1]; return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : type === "image/x-icon" ? "ICO" : t("imagen", "image"); }
   function nextFrame() { return new Promise(function (ok) { setTimeout(ok, 16); }); }
@@ -205,6 +210,7 @@
     if (s.slice(0, 4) === "8BPS") return "psd";
     if (s.slice(0, 4) === "II*\x00" || s.slice(0, 4) === "MM\x00*") return "tiff";
     if (s.slice(0, 4) === "DDS ") return "dds";
+    if (s.slice(0, 4) === "\x76\x2F\x31\x01") return "exr";
     if (s.slice(0, 4) === "icns") return "icns";
     if (s.slice(0, 4) === "\x00\x00\x01\x00" && head[4]) return "ico";
     if ((head[0] === 0xFF && head[1] === 0x0A) || s.slice(4, 8) === "JXL ") return "jxl";
@@ -371,10 +377,28 @@
     return fromPixels(data);
   }
 
-  var KIND_NAMES = { ico: "ICO", icns: "ICNS", tga: "TGA", dds: "DDS", pcx: "PCX", jxl: "JPEG XL",
+  // EXR: luz lineal en coma flotante → sRGB de 8 bits, con la exposición que elija el usuario.
+  async function decodeExr(file, stage, opts) {
+    stage(t("Preparando el lector del archivo (solo la primera vez)…", "Loading the file reader (first time only)…"));
+    await loadScript(LIB + "exr.js");
+    var r = window.PFExr.parse(await file.arrayBuffer()), gain = Math.pow(2, opts && opts.exposure || 0), n = r.w * r.h;
+    var img = new ImageData(r.w, r.h), d = img.data, f = r.data;
+    var enc = function (x) { x = x * gain; return !(x > 0) ? 0 : x >= 1 ? 255 : 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055); };
+    for (var i = 0; i < n; i++) {
+      var s = i * r.ch, o = ((r.h - 1 - Math.floor(i / r.w)) * r.w + i % r.w) * 4, // el lector entrega las filas de abajo arriba
+         a = r.ch === 4 ? Math.min(1, Math.max(0, f[s + 3])) : 1, k = a > 0 && a < 1 ? 1 / a : 1; // alfa premultiplicado
+      d[o] = enc(f[s] * k);
+      d[o + 1] = r.ch === 1 ? d[o] : enc(f[s + 1] * k);
+      d[o + 2] = r.ch === 1 ? d[o] : r.ch === 2 ? 0 : enc(f[s + 2] * k);
+      d[o + 3] = a * 255;
+    }
+    return fromPixels(img);
+  }
+
+  var KIND_NAMES = { exr: "EXR", ico: "ICO", icns: "ICNS", tga: "TGA", dds: "DDS", pcx: "PCX", jxl: "JPEG XL",
     heic: "HEIC", psd: "PSD", svg: "SVG", avif: "AVIF", webp: "WebP", png: "PNG", jpg: "JPG", gif: "GIF", bmp: "BMP", tiff: "TIFF", other: t("desconocido", "unknown") };
 
-  async function decodeAny(file, stage, page) {
+  async function decodeAny(file, stage, page, opts) {
     var kind = await sniff(file);
     var dec;
     try {
@@ -383,6 +407,7 @@
       else if (kind === "svg") dec = await decodeSvg(file);
       else if (kind === "tiff") dec = await decodeTiff(file, stage, page);
       else if (kind === "jxl") dec = await decodeJxl(file, stage);
+      else if (kind === "exr") dec = await decodeExr(file, stage, opts);
       else if (/^(ico|icns|tga|dds|pcx)$/.test(kind)) dec = await decodeOwn(file, kind, stage);
       else dec = await decodeNative(file);
     } catch (e) {
@@ -457,6 +482,8 @@
     if (bg === "custom") bg = get("bgcolor") || "#ffffff";
     if (bg) o.bg = bg;
     var sc = get("scale"); if (sc) o.scale = Number(sc);
+    var ex = get("exposure"); if (ex) o.exposure = Number(ex);
+    var dm = get("dds"); if (dm) o.dds = dm;
     var br = get("bitrate"); if (br) o.bitrate = Number(br);
     var md = get("maxdim"); if (md) o.maxdim = Number(md);
     var unit = get("unit"); if (unit) o.unit = unit;
@@ -732,7 +759,7 @@
     return (ff = f);
   }
   async function convertMedia(file, out, opts, stage) {
-    var f = await getFfmpeg(stage), video = out === "video/mp4", dst = video ? "out.mp4" : "out.mp3";
+    var f = await getFfmpeg(stage), video = out === "video/mp4", wav = out === "audio/wav", dst = video ? "out.mp4" : wav ? "out.wav" : "out.mp3";
     var src = "in." + ((/\.([a-z0-9]{1,5})$/i.exec(file.name) || [0, "bin"])[1]).toLowerCase();
     var unread = video ? t("No se ha podido leer este vídeo. Puede estar dañado o protegido contra copia.", "This video could not be read. It may be damaged or copy-protected.") :
       t("Este archivo no tiene audio que se pueda leer. Puede estar dañado o protegido contra copia.", "This file has no audio that can be read. It may be damaged or copy-protected.");
@@ -748,7 +775,8 @@
         args.push("-map", "0:v:0", "-map", "0:a:0?");
         args = args.concat(copied ? ["-c:v", "copy"] : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]);
         args = args.concat(/Audio: aac\b/.test(info) ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "160k", "-ar", "44100"], ["-movflags", "+faststart"]);
-      } else args.push("-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", (opts.bitrate || 128) + "k", "-ar", /\b48000 Hz/.test(info) ? "48000" : "44100");
+      } else if (wav) args.push("-map", "0:a:0", "-vn", "-c:a", /pcm_s24|\(24 bit\)/.test(info) ? "pcm_s24le" : /pcm_(f32|f64|s32)/.test(info) ? "pcm_f32le" : "pcm_s16le"); // misma calidad que el original
+      else args.push("-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", (opts.bitrate || 128) + "k", "-ar", /\b48000 Hz/.test(info) ? "48000" : "44100");
       ffStage = stage;
       var code = await f.exec(args.concat(["-y", dst]));
       ffStage = null;
@@ -768,13 +796,34 @@
     }
   }
 
+  // TTF u OTF → WOFF2 con el compresor de Google.
+  async function packFont(file, stage) {
+    var u8 = new Uint8Array(await file.arrayBuffer()), tag = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+    if (tag === "wOF2" || tag === "wOFF") throw human(t("Este archivo ya es una fuente web: no hay nada que convertir.", "This file is already a web font: there is nothing to convert."));
+    if (tag === "ttcf") throw human(t("Las colecciones de fuentes no son compatibles.", "Font collections are not supported."));
+    var bad = t("Este archivo no es una fuente TTF u OTF válida.", "This file is not a valid TTF or OTF font.");
+    if (tag !== "OTTO" && tag !== "true" && tag !== "\x00\x01\x00\x00") throw human(bad);
+    stage(t("Preparando el lector de fuentes (solo la primera vez)…", "Loading the font reader (first time only)…"));
+    await loadScript(LIB + "woff2-encode.js");
+    stage(t("Comprimiendo la fuente…", "Compressing the font…"));
+    await nextFrame();
+    var out, glyphs, fam = "";
+    try { glyphs = glyphCount(u8); out = await window.PFWoff2c.compress(u8); } catch (e) { throw human(bad); }
+    try {
+      var face = new FontFace("pf-font-" + (++fontSeq), out.slice().buffer);
+      await face.load(); document.fonts.add(face); fam = "pf-font-" + fontSeq;
+    } catch (e) { /* sin vista previa */ }
+    return { blob: new Blob([out], { type: "font/woff2" }), type: "font/woff2", font: fam, info: glyphs + t(" glifos", " glyphs") };
+  }
+
   async function processFile(card, file, opts, stage) {
     var mode = card.getAttribute("data-mode");
     var fixed = card.getAttribute("data-out");
     if (fixed === "font/ttf") return convertFont(file, stage);
-    if (fixed === "audio/mpeg" || fixed === "video/mp4") return convertMedia(file, fixed, opts, stage);
-    if (FILE_OUT[fixed]) return convertSubs(file, fixed, stage);
-    var dec = await decodeAny(file, stage);
+    if (fixed === "font/woff2") return packFont(file, stage);
+    if (fixed === "audio/mpeg" || fixed === "video/mp4" || fixed === "audio/wav") return convertMedia(file, fixed, opts, stage);
+    if (FILE_OUT[fixed] && fixed !== "application/x-dds") return convertSubs(file, fixed, stage);
+    var dec = await decodeAny(file, stage, undefined, opts);
     try {
       // JFIF y JPG son el mismo formato: se conservan los datos y solo cambia la extensión.
       if (card.hasAttribute("data-keep-jpg") && dec.kind === "jpg")
@@ -783,6 +832,14 @@
       stage(t("Convirtiendo…", "Converting…"));
       await nextFrame();
       var out = resolveOut(card, opts, dec.kind);
+      if (out === "application/x-dds") {
+        await loadScript("/assets/formats.js");
+        var pic = drawToCanvas(dec, dec.w, dec.h, null);
+        var tex = window.PFFormats.makeDds({ w: dec.w, h: dec.h, rgba: pic.getContext("2d").getImageData(0, 0, dec.w, dec.h).data }, opts.dds);
+        pic.width = pic.height = 0;
+        return { blob: new Blob([tex.bytes], { type: out }), type: out, info: dec.w + "×" + dec.h + " px · " + tex.kind + " · " + tex.levels + t(" niveles de mipmap", " mipmap levels"),
+          note: tex.kind !== "BGRA" && (dec.w % 4 || dec.h % 4) ? t("el ancho o el alto no es múltiplo de 4: algunos juegos la rechazarán", "width or height is not a multiple of 4: some games will reject it") : "" };
+      }
       if (out === "image/x-icon") {
         var ico = await makeIco(dec, stage);
         ico.type = out;
