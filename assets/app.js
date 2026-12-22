@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var V = "20261018";
+  var V = "20261222";
   var LIB = "/lib/vendor/";
   var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -27,6 +27,20 @@
     "Multi-page TIFF: the largest page was converted": ["TIFF com várias páginas: foi convertida a maior", "TIFF multipage : la plus grande page a été convertie", "Mehrseitiges TIFF: Die größte Seite wurde umgewandelt", "TIFF multipagina: è stata convertita la pagina più grande"],
     "Creating the icon sizes…": ["Criando os tamanhos do ícone…", "Création des tailles de l’icône…", "Icon-Größen werden erstellt…", "Creazione delle dimensioni dell’icona…"],
     "Sizes included: ": ["Tamanhos incluídos: ", "Tailles incluses : ", "Enthaltene Größen: ", "Dimensioni incluse: "],
+    "Original JPG data kept: no quality loss": ["Dados JPG originais mantidos: sem perda de qualidade", "Données JPG d’origine conservées : aucune perte de qualité", "Originale JPG-Daten beibehalten: kein Qualitätsverlust", "Dati JPG originali mantenuti: nessuna perdita di qualità"],
+    "Reading the subtitles…": ["Lendo as legendas…", "Lecture des sous-titres…", "Untertitel werden gelesen…", "Lettura dei sottotitoli…"],
+    "No subtitles with valid times were found in this file.": ["Não foram encontradas legendas com tempos válidos neste arquivo.", "Aucun sous-titre avec des temps valides n’a été trouvé dans ce fichier.", "In dieser Datei wurden keine Untertitel mit gültigen Zeiten gefunden.", "In questo file non sono stati trovati sottotitoli con tempi validi."],
+    " subtitle": [" legenda", " sous-titre", " Untertitel", " sottotitolo"],
+    " subtitles": [" legendas", " sous-titres", " Untertitel", " sottotitoli"],
+    "position or style settings removed": ["ajustes de posição ou estilo removidos", "réglages de position ou de style supprimés", "Positions- oder Stilangaben entfernt", "impostazioni di posizione o stile rimosse"],
+    "Loading the font reader (first time only)…": ["Carregando o leitor de fontes (só na primeira vez)…", "Chargement du lecteur de polices (la première fois seulement)…", "Schriftleser wird geladen (nur beim ersten Mal)…", "Caricamento del lettore di font (solo la prima volta)…"],
+    "Unpacking the font…": ["Descompactando a fonte…", "Décompression de la police…", "Schrift wird entpackt…", "Decompressione del font…"],
+    "This file is already a TTF or OTF font: there is nothing to convert.": ["Este arquivo já é uma fonte TTF ou OTF: não há nada para converter.", "Ce fichier est déjà une police TTF ou OTF : il n’y a rien à convertir.", "Diese Datei ist bereits eine TTF- oder OTF-Schrift: Es gibt nichts umzuwandeln.", "Questo file è già un font TTF o OTF: non c’è nulla da convertire."],
+    "This file is not a valid WOFF or WOFF2 font.": ["Este arquivo não é uma fonte WOFF ou WOFF2 válida.", "Ce fichier n’est pas une police WOFF ou WOFF2 valide.", "Diese Datei ist keine gültige WOFF- oder WOFF2-Schrift.", "Questo file non è un font WOFF o WOFF2 valido."],
+    "This font could not be unpacked. The file may be damaged.": ["Não foi possível descompactar esta fonte. O arquivo pode estar danificado.", "Impossible de décompresser cette police. Le fichier est peut-être endommagé.", "Diese Schrift konnte nicht entpackt werden. Die Datei ist möglicherweise beschädigt.", "Impossibile decomprimere questo font. Il file potrebbe essere danneggiato."],
+    "Font collections are not supported.": ["Coleções de fontes não são compatíveis.", "Les collections de polices ne sont pas prises en charge.", "Schriftsammlungen werden nicht unterstützt.", "Le raccolte di font non sono supportate."],
+    " glyphs": [" glifos", " glyphes", " Glyphen", " glifi"],
+    "PostScript outlines: saved as OTF": ["Contornos PostScript: salva como OTF", "Contours PostScript : enregistrée en OTF", "PostScript-Konturen: als OTF gespeichert", "Contorni PostScript: salvato come OTF"],
     "image": ["imagem", "image", "Bild", "immagine"],
     "The engine could not be loaded": ["Não foi possível carregar o motor", "Impossible de charger le moteur", "Die Engine konnte nicht geladen werden", "Impossibile caricare il motore"],
     "✓ Copied: ": ["✓ Copiado: ", "✓ Copié : ", "✓ Kopiert: ", "✓ Copiato: "],
@@ -108,8 +122,10 @@
     return (n / 1048576).toFixed(n < 10485760 ? 2 : 1).replace(".", EN ? "." : ",") + " MB";
   }
   function baseName(name) { return (name || "image").replace(/\.[^.]+$/, "") || "image"; }
-  function extFor(type) { return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/x-icon" ? "ico" : "img"; }
-  function labelFor(type) { return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : type === "image/x-icon" ? "ICO" : t("imagen", "image"); }
+  // Salidas que no son imágenes: extensión y etiqueta.
+  var FILE_OUT = { "application/x-subrip": ["srt", "SRT"], "text/vtt": ["vtt", "VTT"], "font/ttf": ["ttf", "TTF"], "font/otf": ["otf", "OTF"] };
+  function extFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][0]; return type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : type === "image/webp" ? "webp" : type === "image/x-icon" ? "ico" : "img"; }
+  function labelFor(type) { if (FILE_OUT[type]) return FILE_OUT[type][1]; return type === "image/jpeg" ? "JPG" : type === "image/png" ? "PNG" : type === "image/webp" ? "WebP" : type === "image/x-icon" ? "ICO" : t("imagen", "image"); }
   function nextFrame() { return new Promise(function (ok) { setTimeout(ok, 16); }); }
 
   var loading = {};
@@ -495,10 +511,150 @@
       note: t("Tamaños incluidos: ", "Sizes included: ") + sizes.join(", ") + " px" };
   }
 
+  /* ---------- subtítulos (SRT y WebVTT) --------------------------------- */
+  function human(msg) { return Object.assign(new Error(msg), { human: true }); }
+
+  // UTF-8 o UTF-16 según su marca; si no es UTF-8 válido, Windows-1252 (típico de SRT antiguos).
+  async function readText(file) {
+    var u = new Uint8Array(await file.arrayBuffer());
+    if (u[0] === 0xFF && u[1] === 0xFE) return new TextDecoder("utf-16le").decode(u);
+    if (u[0] === 0xFE && u[1] === 0xFF) return new TextDecoder("utf-16be").decode(u);
+    try { return new TextDecoder("utf-8", { fatal: true }).decode(u); }
+    catch (e) { return new TextDecoder("windows-1252").decode(u); }
+  }
+
+  var CUE_TIME = /^\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})\s*-->\s*(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})(.*)$/;
+  function parseCues(text) {
+    var isVtt = /^\uFEFF?WEBVTT/.test(text);
+    var lines = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
+    var ms = function (h, m, s, f) { return ((+(h || 0)) * 60 + (+m)) * 60000 + (+s) * 1000 + (+(f + "00").slice(0, 3)); };
+    var cues = [], extras = false;
+    for (var i = 0; i < lines.length; i++) {
+      if (isVtt && /^(STYLE|REGION)\b/.test(lines[i])) extras = true;
+      var m = CUE_TIME.exec(lines[i]);
+      if (!m) continue;
+      var body = [], j = i + 1;
+      for (; j < lines.length; j++) {
+        if (isVtt ? !lines[j].trim() : CUE_TIME.test(lines[j])) break;
+        body.push(lines[j]);
+      }
+      if (!isVtt) {
+        // En SRT, antes del siguiente tiempo van el número del subtítulo y una línea en blanco.
+        if (j < lines.length && body.length && /^\s*\d+\s*$/.test(body[body.length - 1])) body.pop();
+        body = body.filter(function (l) { return l.trim(); });
+      }
+      if (m[9].trim()) extras = true;
+      cues.push({ a: ms(m[1], m[2], m[3], m[4]), b: ms(m[5], m[6], m[7], m[8]), text: body.join("\n") });
+      i = j - 1;
+    }
+    return { cues: cues, extras: extras };
+  }
+  function stamp(n, sep) {
+    var p = function (v, l) { v = String(v); while (v.length < l) v = "0" + v; return v; };
+    return p(Math.floor(n / 3600000), 2) + ":" + p(Math.floor(n / 60000) % 60, 2) + ":" + p(Math.floor(n / 1000) % 60, 2) + sep + p(n % 1000, 3);
+  }
+
+  async function convertSubs(file, out, stage) {
+    stage(t("Leyendo los subtítulos…", "Reading the subtitles…"));
+    var doc = parseCues(await readText(file)), cues = doc.cues, lost = doc.extras, body;
+    if (!cues.length) throw human(t("No se han encontrado subtítulos con tiempos válidos en este archivo.", "No subtitles with valid times were found in this file."));
+    if (out === "text/vtt") {
+      cues = cues.slice().sort(function (x, y) { return x.a - y.a; }); // WebVTT exige orden de inicio
+      body = "WEBVTT\n\n" + cues.map(function (c) {
+        var top = /\{\\an[789]\}/.test(c.text);
+        var txt = c.text.replace(/\{\\[^}]*\}/g, function (x) { if (!/^\{\\an[1-9]\}$/.test(x)) lost = true; return ""; })
+          .replace(/<\/?font\b[^>]*>/gi, function () { lost = true; return ""; })
+          .replace(/&(?!(?:amp|lt|gt|nbsp|lrm|rlm|#\d+|#x[\da-f]+);)/gi, "&amp;")
+          .replace(/<(\/?)([biu])>/gi, function (x, s, n) { return "\u0001" + s + n.toLowerCase() + "\u0002"; })
+          .replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/\u0001/g, "<").replace(/\u0002/g, ">");
+        return stamp(c.a, ".") + " --> " + stamp(c.b, ".") + (top ? " line:0" : "") + "\n" + txt;
+      }).join("\n\n") + "\n";
+    } else {
+      body = cues.map(function (c, i) {
+        var txt = c.text.replace(/<(\/?)([biu])(?:\.[^>]*)?>/g, "\u0001$1$2\u0002")
+          .replace(/<v(?:\.[^\s>]*)?\s+([^>]+)>/g, "$1: ") // quién habla (transcripciones de Teams)
+          .replace(/<\/v>/g, "")
+          .replace(/<[^>]*>/g, function () { lost = true; return ""; })
+          .replace(/\u0001/g, "<").replace(/\u0002/g, ">")
+          .replace(/&(lrm|rlm);/g, "").replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+        return (i + 1) + "\r\n" + stamp(c.a, ",") + " --> " + stamp(c.b, ",") + "\r\n" + txt.replace(/\n/g, "\r\n");
+      }).join("\r\n\r\n") + "\r\n";
+    }
+    return { blob: new Blob([body], { type: out }), type: out,
+      info: cues.length + (cues.length === 1 ? t(" subtítulo", " subtitle") : t(" subtítulos", " subtitles")),
+      note: lost ? t("se han quitado ajustes de posición o estilo", "position or style settings removed") : "" };
+  }
+
+  /* ---------- fuentes web (WOFF y WOFF2) -------------------------------- */
+  // WOFF 1: cada tabla va comprimida con zlib; se rehace el índice de la fuente original.
+  function unpackWoff(u8) {
+    var v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    var n = v.getUint16(12), tables = [], size = 12 + 16 * n;
+    for (var i = 0; i < n; i++) {
+      var p = 44 + 20 * i;
+      var off = v.getUint32(p + 4), comp = v.getUint32(p + 8), orig = v.getUint32(p + 12);
+      if (off + comp > u8.length) throw new Error("woff");
+      var data = u8.subarray(off, off + comp);
+      if (comp < orig) data = window.pako.inflate(data);
+      if (data.length !== orig) throw new Error("woff");
+      tables.push({ tag: v.getUint32(p), sum: v.getUint32(p + 16), data: data });
+    }
+    tables.sort(function (a, b) { return a.tag - b.tag; });
+    tables.forEach(function (x) { x.off = size; size += (x.data.length + 3) & ~3; });
+    var res = new Uint8Array(size), o = new DataView(res.buffer);
+    var pow = Math.floor(Math.log(n) / Math.LN2), range = Math.pow(2, pow) * 16;
+    o.setUint32(0, v.getUint32(4)); o.setUint16(4, n); o.setUint16(6, range); o.setUint16(8, pow); o.setUint16(10, n * 16 - range);
+    tables.forEach(function (x, k) {
+      var q = 12 + 16 * k;
+      o.setUint32(q, x.tag); o.setUint32(q + 4, x.sum); o.setUint32(q + 8, x.off); o.setUint32(q + 12, x.data.length);
+      res.set(x.data, x.off);
+    });
+    return res;
+  }
+  function glyphCount(u8) {
+    var v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), n = v.getUint16(4);
+    for (var i = 0; i < n; i++) if (v.getUint32(12 + 16 * i) === 0x6D617870) return v.getUint16(v.getUint32(12 + 16 * i + 8) + 4); // «maxp»
+    throw new Error("font");
+  }
+  var fontSeq = 0;
+  async function convertFont(file, stage) {
+    var u8 = new Uint8Array(await file.arrayBuffer());
+    var tag = String.fromCharCode(u8[0], u8[1], u8[2], u8[3]);
+    if (tag === "OTTO" || tag === "true" || tag === "\x00\x01\x00\x00") throw human(t("Este archivo ya es una fuente TTF u OTF: no hay nada que convertir.", "This file is already a TTF or OTF font: there is nothing to convert."));
+    if (tag !== "wOF2" && tag !== "wOFF") throw human(t("Este archivo no es una fuente WOFF o WOFF2 válida.", "This file is not a valid WOFF or WOFF2 font."));
+    if (String.fromCharCode(u8[4], u8[5], u8[6], u8[7]) === "ttcf") throw human(t("Las colecciones de fuentes no son compatibles.", "Font collections are not supported."));
+    stage(t("Preparando el lector de fuentes (solo la primera vez)…", "Loading the font reader (first time only)…"));
+    await loadScript(LIB + (tag === "wOF2" ? "woff2-decode.js" : "pako-inflate.min.js"));
+    stage(t("Descomprimiendo la fuente…", "Unpacking the font…"));
+    await nextFrame();
+    var ttf, glyphs;
+    try {
+      ttf = tag === "wOF2" ? await window.PFWoff2.decompress(u8) : unpackWoff(u8);
+      glyphs = glyphCount(ttf);
+    } catch (e) { throw human(t("No se ha podido descomprimir esta fuente. Puede estar dañada.", "This font could not be unpacked. The file may be damaged.")); }
+    var otf = ttf[0] === 0x4F; // «OTTO»: contornos PostScript
+    var fam = "";
+    try { // muestra «Aa» con la propia fuente
+      var face = new FontFace("pf-font-" + (++fontSeq), ttf.slice().buffer);
+      await face.load(); document.fonts.add(face); fam = "pf-font-" + fontSeq;
+    } catch (e) { /* sin vista previa */ }
+    var type = otf ? "font/otf" : "font/ttf";
+    return { blob: new Blob([ttf], { type: type }), type: type, font: fam, info: glyphs + t(" glifos", " glyphs"),
+      note: otf ? t("Contornos PostScript: se guarda como OTF", "PostScript outlines: saved as OTF") : "" };
+  }
+
   async function processFile(card, file, opts, stage) {
     var mode = card.getAttribute("data-mode");
+    var fixed = card.getAttribute("data-out");
+    if (fixed === "font/ttf") return convertFont(file, stage);
+    if (FILE_OUT[fixed]) return convertSubs(file, fixed, stage);
     var dec = await decodeAny(file, stage);
     try {
+      // JFIF y JPG son el mismo formato: se conservan los datos y solo cambia la extensión.
+      if (card.hasAttribute("data-keep-jpg") && dec.kind === "jpg")
+        return { blob: new Blob([file], { type: "image/jpeg" }), w: dec.w, h: dec.h, type: "image/jpeg",
+          note: t("Datos JPG originales: sin pérdida de calidad", "Original JPG data kept: no quality loss") };
       stage(t("Convirtiendo…", "Converting…"));
       await nextFrame();
       var out = resolveOut(card, opts, dec.kind);
@@ -601,10 +757,17 @@
         var a = document.createElement("a");
         a.href = item.url; a.target = "_blank"; a.rel = "noopener";
         a.title = t("Ver a tamaño completo", "View full size");
-        var img = document.createElement("img");
-        img.alt = t("Vista previa de ", "Preview of ") + item.outName; img.src = item.url; img.loading = "lazy";
-        a.appendChild(img); thumb.appendChild(a);
-        var html = fmtBytes(item.file.size) + " → <b>" + fmtBytes(r.blob.size) + "</b> · " + r.w + "×" + r.h + " px";
+        if (FILE_OUT[r.type]) {
+          var tag = document.createElement("span");
+          tag.textContent = r.font ? "Aa" : labelFor(r.type);
+          tag.style.cssText = r.font ? "font:28px '" + r.font + "'" : "font-weight:700;font-size:.85rem";
+          thumb.appendChild(tag);
+        } else {
+          var img = document.createElement("img");
+          img.alt = t("Vista previa de ", "Preview of ") + item.outName; img.src = item.url; img.loading = "lazy";
+          a.appendChild(img); thumb.appendChild(a);
+        }
+        var html = fmtBytes(item.file.size) + " → <b>" + fmtBytes(r.blob.size) + "</b> · " + (r.info || r.w + "×" + r.h + " px");
         if (mode === "compress" && !r.kept) {
           var saved = Math.round((1 - r.blob.size / item.file.size) * 100);
           html += saved > 0 ? ' <span class="saving">−' + saved + " %</span>" : ' <span class="saving">+' + (-saved) + " %</span>";
