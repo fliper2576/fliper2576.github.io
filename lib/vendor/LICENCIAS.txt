@@ -1,0 +1,5 @@
+Librerías de terceros usadas por Pasafoto (se cargan solo al convertir):
+- ffmpeg/ffmpeg-core.js y ffmpeg-core.wasm: @ffmpeg/core 0.13.0, GPL-2.0-or-later (FFmpeg, x264, LAME). Código fuente: https://github.com/ffmpegwasm/ffmpeg.wasm
+- ffmpeg/ffmpeg.js y 43.ffmpeg.js: @ffmpeg/ffmpeg 0.13.0, MIT.
+- jxl_dec.js y jxl_dec.wasm: @jsquash/jxl 1.3.0, Apache-2.0 (libjxl, BSD-3-Clause). Código fuente: https://github.com/jamsinclair/jSquash
+- heic-to.js: LGPL-3.0. ag-psd.js, jspdf, jszip, utif, pako y woff2: MIT.
