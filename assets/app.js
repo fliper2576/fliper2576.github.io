@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  var V = "20261222c";
+  var V = "20261223a";
   var LIB = "/lib/vendor/";
   var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -773,7 +773,7 @@
       if (video) {
         copied = /Video: h264\b[^\n]*yuvj?420p\b/.test(info);
         args.push("-map", "0:v:0", "-map", "0:a:0?");
-        args = args.concat(copied ? ["-c:v", "copy"] : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"]);
+        args = args.concat(copied ? ["-c:v", "copy"] : ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-vf", (/Video:[^\n]*(top|bottom) first/.test(info) ? "yadif," : "") + "scale=trunc(iw/2)*2:trunc(ih/2)*2"]);
         args = args.concat(/Audio: aac\b/.test(info) ? ["-c:a", "copy"] : ["-c:a", "aac", "-b:a", "160k", "-ar", "44100"], ["-movflags", "+faststart"]);
       } else if (wav) args.push("-map", "0:a:0", "-vn", "-c:a", /pcm_s24|\(24 bit\)/.test(info) ? "pcm_s24le" : /pcm_(f32|f64|s32)/.test(info) ? "pcm_f32le" : "pcm_s16le"); // misma calidad que el original
       else args.push("-map", "0:a:0", "-vn", "-c:a", "libmp3lame", "-b:a", (opts.bitrate || 128) + "k", "-ar", /\b48000 Hz/.test(info) ? "48000" : "44100");
