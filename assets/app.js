@@ -1421,9 +1421,13 @@
   /* ---------- consentimiento de cookies (RGPD) ------------------------ */
   // El aviso lo muestra la plataforma certificada de Google (AdSense ›
   // Privacidad y mensajes). «Configurar cookies» reabre ese mismo aviso.
+  // Las páginas sin anuncios (legales, contacto, «Sobre») no cargan ese aviso: allí el
+  // botón lleva a la portada del idioma, que lo abre al ver #cookies.
   function initConsent() {
+    var hasNotice = !!$('script[src*="adsbygoogle.js"]');
     $$("[data-cookie-settings]").forEach(function (b) {
       b.addEventListener("click", function () {
+        if (!hasNotice) { location.href = $(".brand").getAttribute("href") + "#cookies"; return; }
         window.googlefc = window.googlefc || {};
         window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
         if (window.googlefc.showRevocationMessage) {
@@ -1433,6 +1437,11 @@
         }
       });
     });
+    if (hasNotice && location.hash === "#cookies") {
+      window.googlefc = window.googlefc || {};
+      window.googlefc.callbackQueue = window.googlefc.callbackQueue || [];
+      window.googlefc.callbackQueue.push({ CONSENT_API_READY: function () { window.googlefc.showRevocationMessage(); } });
+    }
   }
 
   /* ---------- formulario de contacto (abre el correo del usuario) ----- */
